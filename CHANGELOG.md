@@ -11,6 +11,38 @@
 
 Todas las modificaciones notables y evoluciones metodológicas de este proyecto se documentan en este archivo conforme al estándar *Keep a Changelog*, adaptado para el seguimiento académico y de ingeniería de software.
 
+## [3.5.0] - Semana 5 (Noviembre 2026) — Módulo de Explicabilidad Algorítmica (XAI), Atribución Local y Derecho a la Explicación
+### 🚀 Agregado (New Features)
+- **Módulo `src/engine/explainability.py`:** Motor determinístico de explicabilidad algorítmica (Explainable AI - XAI) y atribución local de factores causales de riesgo.
+- **Descomposición Vectorial de Drivers de Riesgo (`RiskExplainer`):**
+  - Desglose ponderado de 5 dimensiones críticas de estrés/mérito:
+    1. *Morosidad y Roll-Forward:* Impacto de atraso reciente ($M_1$) y aceleración temporal ($M_1 - M_2$).
+    2. *Saturación de Línea:* Presión por sobreutilización crediticia ($\ge 75\%$ fatiga, $\ge 95\%$ crítico).
+    3. *Déficit de Score Comportamental:* Distancia respecto a la cota Prime ($720$) o Subprime ($580$).
+    4. *Fatiga de Pagos Mínimos:* Estrés por efecto "cinta de correr" o revolvencia crónica ($\ge 4$ periodos).
+    5. *Riesgo Estructural:* Penalización por sobregiros en últimos 6 meses y marcas de reestructuración previa.
+  - Normalización local de pesos relativos ($\sum \text{shares} = 100\%$) para identificar el `FACTOR_PRINCIPAL_RIESGO`, `FACTOR_SECUNDARIO_RIESGO` y `PCT_CONTRIBUCION_PRINCIPAL`.
+- **Visualización Interactiva en Cascada (Waterfall Chart en Plotly):**
+  - Integración en Pestaña 4 ("🔍 Expediente y Auditoría 360°") de un gráfico de cascada que muestra cómo cada variable resta o suma solvencia a partir de la capacidad teórica base, culminando en la calificación neta.
+- **Cumplimiento Regulatorio del "Derecho a la Explicación":**
+  - Generación de dictámenes transparentes en lenguaje natural amigable y sin tecnicismos opacos para el acreditado, fundamentado en el Artículo 65 de la Circular Única de Bancos (CNBV), Basilea III Pilar 2 y la LTOSF.
+- **Ruta de Rehabilitación Crediticia Prescriptiva:**
+  - Emisión de recomendaciones cuantitativas exactas para el cliente (e.g., monto específico en MXN a abonar para regresar al 75% de uso, o número de ciclos continuos de pago para no generar intereses requeridos para recuperar la elegibilidad de crédito).
+- **Enriquecimiento Masivo de Cartera (Batch XAI Analytics):**
+  - Ampliación de la tabla de auditoría en Pestaña 5 con las columnas de factor principal y porcentaje de contribución.
+  - Gráfico horizontal de distribución de causas raíz predominantes en la cartera filtrada.
+- **3 Nuevas Pruebas Unitarias Automatizadas en Pytest:**
+  - `test_explainability_individual_adverse_account`: Verifica convergencia al 100% de pesos y coherencia causal en cuentas con mitigación.
+  - `test_explainability_individual_prime_account`: Valida la atribución de mérito crediticio positivo en expansiones Prime.
+  - `test_explainability_portfolio_batch`: Comprueba el enriquecimiento vectorial no-nulo sobre la cartera íntegra.
+  - La suite se eleva a **22 pruebas unitarias automatizadas (100% exitosas)**.
+
+### 💡 Racional Técnico y Financiero (¿Por qué se agregó?)
+- **Erradicación de Algoritmos "Caja Negra" (Black-Box AI):** Los órganos reguladores del sistema financiero (CNBV, Banxico y CONDUSEF) sancionan los modelos que niegan crédito o reducen líneas sin fundamentación explícita. Este módulo dota al motor de transparencia algorítmica total (*White-Box System*).
+- **Empoderamiento y Retención del Acreditado:** En lugar de una notificación punitiva unilateral, el acreditado recibe una prescripción matemática transparente con los pasos exactos para rehabilitar su línea de crédito, reduciendo quejas operativas y fomentando la salud financiera de la cartera.
+
+---
+
 ## [3.0.0] - Semana 4 (Noviembre 2026) — Pruebas de Estrés Masivo (100k) y Cierre de Residencia (100%)
 ### 🚀 Agregado (New Features)
 - **Módulo `src/engine/stress_testing.py`:** Suite especializada de pruebas de carga computacional masiva y análisis de sensibilidad macroeconómica.

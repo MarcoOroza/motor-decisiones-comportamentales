@@ -33,6 +33,11 @@ from src.engine.stress_testing import (
     run_stress_scenario_comparison,
     MACRO_SCENARIOS,
 )
+from src.engine.explainability import (
+    RiskExplainer,
+    explain_decision,
+    explain_portfolio,
+)
 from src.data_generator import generate_synthetic_portfolio
 
 
@@ -381,10 +386,19 @@ with st.sidebar:
 
     with st.expander("📝 Bitácora Semanal (Changelog)", expanded=False):
         st.markdown("""
-        **v3.0.0 (Semana 4 — Cierre de Proyecto: 100% Completado)**
+        **v3.5.0 (Semana 5 — Fase Enterprise: Módulo de Explicabilidad Algorítmica XAI y Atribución Local de Riesgo)**
+        - 🧠 **Explainable AI (XAI) & Atribución Local:** Descomposición determinística del riesgo por variable (mora, sobregiro, utilización, score y fatiga de pagos mínimos).
+        - 📊 **Gráfico de Cascada (Waterfall Attribution Chart):** Visualización interactiva en Plotly de la contribución porcentual de cada driver de riesgo para cada expediente.
+        - 📜 **Cumplimiento Regulatorio del "Derecho a la Explicación":** Generación de dictámenes transparentes en lenguaje natural para el consumidor según normativas CNBV (Art. 65 CUB) y Basilea III/IV.
+        - 🛠️ **Rutas de Rehabilitación Crediticia Prescriptivas:** Cálculo exacto de recomendaciones accionables (pago en MXN o puntualidad requerida) para reestablecer la elegibilidad de crédito.
+        
+        *Racional:* Garantizar transparencia algorítmica total (White-Box), erradicar la opacidad de "caja negra" ante el regulador financiero y empoderar al acreditado con directrices claras de remediación financiera.
+        
+        ---
+        **v3.0.0 (Semana 4 — Pruebas de Estrés Masivo & SLA)**
         - ⚡ **Pruebas de Estrés Masivo (Stress Testing):** Benchmark validado hasta 100,000 contratos procesados en 1.68 s (59,384 ops/s, latencia de 16.8 µs, 76.6 MB RAM).
         - 📉 **Sensibilidad Macroeconómica (IFRS 9 / Basilea):** Simulación de choques sistémicos de recesión y crisis severa con contracción defensiva automática de balance.
-        - 🏆 **Cierre de Residencia Profesional:** Cumplimiento del 100% de los objetivos y memoria técnica final.
+        - 🏆 **Validación de Escalabilidad:** Demostración empírica de complejidad algorítmica lineal O(N).
         
         *Racional:* Demostrar escalabilidad lineal O(N) de alta disponibilidad y capacidad de absorción de crisis financieras.
         
@@ -442,7 +456,11 @@ if df_raw is not None:
     df_decisions = ews.evaluate_portfolio(df_decisions)
     ews_summary = ews.generate_ews_summary(df_decisions)
     
-    # 5. Auditoría y métricas consolidadas
+    # 5. Módulo de Explicabilidad Algorítmica y Atribución Local (XAI)
+    explainer = RiskExplainer(policy_params)
+    df_decisions = explainer.explain_portfolio(df_decisions)
+
+    # 6. Auditoría y métricas consolidadas
     audit_summary = generate_audit_summary(df_decisions)
     
     # -------------------------------------------------------------------------
@@ -932,6 +950,74 @@ if df_raw is not None:
         </div>
         """, unsafe_allow_html=True)
 
+        # ---------------------------------------------------------------------
+        # SECCIÓN METODOLÓGICA: EXPLICABILIDAD ALGORÍTMICA (XAI) Y ATRIBUCIÓN LOCAL
+        # ---------------------------------------------------------------------
+        st.markdown("---")
+        st.markdown("### 🧠 Explicabilidad Algorítmica (XAI) y Derecho a la Explicación (CNBV / Basilea)")
+        st.caption("Descomposición cuantitativa de factores causales de decisión y prescripción de remediación para el acreditado (Circular Única de Bancos Art. 65 y Basilea III Pilar 2).")
+
+        xai_record = explainer.explain_decision(row)
+
+        col_xai1, col_xai2 = st.columns([1.1, 1])
+
+        with col_xai1:
+            st.markdown("#### 📊 Atribución Local de Riesgo (Gráfico de Cascada / Waterfall)")
+            wf_data = xai_record["waterfall_data"]
+            fig_wf = go.Figure(go.Waterfall(
+                name="Atribución",
+                orientation="v",
+                measure=wf_data["measures"],
+                x=wf_data["labels"],
+                textposition="outside",
+                text=[f"{val:+.1f}" if m == "relative" else f"{val:.1f}" for val, m in zip(wf_data["values"], wf_data["measures"])],
+                y=wf_data["values"],
+                connector={"line": {"color": "#94a3b8", "width": 1.5}},
+                decreasing={"marker": {"color": "#ef4444"}},
+                increasing={"marker": {"color": "#10b981"}},
+                totals={"marker": {"color": "#3b82f6"}}
+            ))
+            fig_wf.update_layout(
+                height=320,
+                margin=dict(t=30, b=20, l=20, r=20),
+                font={'family': 'Plus Jakarta Sans', 'size': 11},
+                plot_bgcolor="#ffffff",
+                paper_bgcolor="#ffffff",
+                yaxis_title="Impacto Ponderado en Solvencia"
+            )
+            st.plotly_chart(fig_wf, use_container_width=True)
+
+        with col_xai2:
+            st.markdown("#### 📜 Dictamen Transparente y Ruta de Rehabilitación")
+            st.markdown(f"""
+            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                <div style="font-size: 0.8rem; text-transform: uppercase; color: #64748b; font-weight: 700; margin-bottom: 0.4rem; letter-spacing: 0.5px;">
+                    Derecho a la Explicación (Transparencia al Acreditado)
+                </div>
+                <p style="font-size: 0.88rem; color: #1e293b; line-height: 1.55; margin-bottom: 0.9rem;">
+                    {xai_record['explicacion_consumidor']}
+                </p>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 0.8rem;">
+                    <span style="background: #eff6ff; color: #1d4ed8; padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; border: 1px solid #bfdbfe;">
+                        🎯 Factor Clave: <b>{xai_record['factor_principal']}</b> ({xai_record['pct_principal']}%)
+                    </span>
+                    <span style="background: #f8fafc; color: #64748b; padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; border: 1px solid #e2e8f0;">
+                        Secundario: {xai_record['factor_secundario']}
+                    </span>
+                </div>
+                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 0.8rem 0;">
+                <div style="font-size: 0.8rem; text-transform: uppercase; color: #0284c7; font-weight: 700; margin-bottom: 0.4rem; letter-spacing: 0.5px;">
+                    🛠️ Ruta de Rehabilitación Crediticia Prescriptiva
+                </div>
+                <div style="background: #f0f9ff; border-left: 4px solid #0284c7; padding: 0.8rem 1rem; border-radius: 0 8px 8px 0; font-size: 0.86rem; color: #0369a1; font-weight: 500; line-height: 1.45;">
+                    {xai_record['ruta_rehabilitacion']}
+                </div>
+                <div style="margin-top: 0.7rem; font-size: 0.73rem; color: #94a3b8; font-style: italic;">
+                    ⚖️ Marco Legal: {xai_record['base_regulatoria']}
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+
         st.info(f"💡 **Dictamen Regulatorio de Auditoría:** La cuenta `{row['ID_CONTRATO']}` fue evaluada bajo el árbol jerárquico de prelación de la política vigente. Se determinó la acción `{row['DECISION_FINAL']}` con código auditado `{row['CODIGO_RAZON']}`.")
 
     # -------------------------------------------------------------------------
@@ -962,10 +1048,35 @@ if df_raw is not None:
         cols_display = [
             "ID_CLIENTE", "SCORE_COMPORTAMENTAL", "LIMITE_CREDITO_ACTUAL", "SALDO_ACTUAL",
             "PORC_USO_LINEA", "DIAS_ATRASO_M1", "PAGOS_MINIMOS_CONSECUTIVOS",
-            "NIVEL_RIESGO_EWI", "NUM_ALERTAS_EWI", "ACCION_PREVENTIVA_EWI",
+            "NIVEL_RIESGO_EWI", "FACTOR_PRINCIPAL_RIESGO", "PCT_CONTRIBUCION_PRINCIPAL",
             "REGLA_DISPARADA", "DECISION_FINAL", "NUEVO_LIMITE_CREDITO", "DELTA_EXPOSICION", "CODIGO_RAZON"
         ]
         st.dataframe(df_filtered[cols_display], use_container_width=True, height=350)
+        
+        with st.expander("📊 Distribución de Factores Principales de Decisión (XAI Portfolio Analytics)", expanded=False):
+            col_fa1, col_fa2 = st.columns([1.2, 1])
+            with col_fa1:
+                counts_factors = df_filtered["FACTOR_PRINCIPAL_RIESGO"].value_counts().reset_index()
+                counts_factors.columns = ["FACTOR_PRINCIPAL_RIESGO", "count"]
+                fig_factors = px.bar(
+                    counts_factors,
+                    x="count",
+                    y="FACTOR_PRINCIPAL_RIESGO",
+                    orientation="h",
+                    title="<b>Causas Raíz Predominantes en Cartera Filtrada</b>",
+                    labels={"count": "Número de Cuentas", "FACTOR_PRINCIPAL_RIESGO": "Factor Principal"},
+                    color="FACTOR_PRINCIPAL_RIESGO",
+                    color_discrete_sequence=px.colors.qualitative.Prism
+                )
+                fig_factors.update_layout(height=280, showlegend=False, margin=dict(t=40, b=20, l=20, r=20))
+                st.plotly_chart(fig_factors, use_container_width=True)
+            with col_fa2:
+                st.markdown("##### 📌 Gobernanza de Explicabilidad Algorítmica")
+                st.caption(
+                    "Conforme a los requerimientos del regulador (CNBV CUB Art. 65), cada cuenta en la cartera dispone "
+                    "de trazabilidad completa sobre el driver causal de su decisión, erradicando modelos de caja negra "
+                    "y permitiendo atención de inconformidades ante CONDUSEF con sustento documental y numérico exacto."
+                )
         
         st.markdown("---")
         st.markdown("#### 🏛️ Informes Oficiales de Auditoría Regulatoria (PDF & Excel Corporativo)")

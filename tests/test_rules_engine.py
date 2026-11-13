@@ -405,5 +405,100 @@ def test_macroeconomic_stress_scenarios():
     assert rojo_crisis > rojo_base
 
 
+def test_explainability_individual_adverse_account(engine):
+    """Prueba la atribución local de factores (XAI) y derecho a la explicación en cuentas adversas."""
+    from src.engine.explainability import RiskExplainer, explain_decision
+
+    # Caso de mitigación preventiva por fatiga de pagos mínimos y sobreendeudamiento
+    df = make_single_account_df(
+        SCORE_COMPORTAMENTAL=570,
+        PORC_USO_LINEA=88.0,
+        SALDO_ACTUAL=44000.0,
+        LIMITE_CREDITO_ACTUAL=50000.0,
+        PAGOS_MINIMOS_CONSECUTIVOS=5,
+        DIAS_ATRASO_M1=0
+    )
+    result = engine.process_portfolio(df)
+    row = result.iloc[0]
+
+    expl = explain_decision(row)
+
+    assert "factor_principal" in expl
+    assert "factor_secundario" in expl
+    assert "pct_principal" in expl
+    assert "attribution_shares" in expl
+    assert "waterfall_data" in expl
+    assert "explicacion_consumidor" in expl
+    assert "ruta_rehabilitacion" in expl
+    assert "base_regulatoria" in expl
+
+    # Verificar que los pesos porcentuales sumen aproximadamente 100%
+    shares = expl["attribution_shares"]
+    total_share = sum(shares.values())
+    assert abs(total_share - 100.0) < 0.5
+
+    # Para este caso de R3 con score subprime, uso alto y 5 pagos mínimos, el factor principal debe ser relevante
+    assert expl["pct_principal"] > 20.0
+    assert "CNBV" in expl["base_regulatoria"]
+    assert "MXN" in expl["ruta_rehabilitacion"]
+
+
+def test_explainability_individual_prime_account(engine):
+    """Prueba la atribución de mérito crediticio positivo en cuentas de expansión Prime."""
+    from src.engine.explainability import explain_decision
+
+    df = make_single_account_df(
+        SCORE_COMPORTAMENTAL=780,
+        PORC_USO_LINEA=55.0,
+        SALDO_ACTUAL=27500.0,
+        LIMITE_CREDITO_ACTUAL=50000.0,
+        DIAS_ATRASO_M1=0,
+        DIAS_ATRASO_M2=0,
+        DIAS_ATRASO_M3=0,
+        ANTIGUEDAD_CUENTA_MESES=36,
+        NUM_SOBREGIROS_U6M=0,
+        FLAG_REESTRUCTURA_PREVIA=0
+    )
+    result = engine.process_portfolio(df)
+    row = result.iloc[0]
+
+    assert row["REGLA_DISPARADA"] == "R4_EXPANSION"
+    expl = explain_decision(row)
+
+    assert expl["regla_disparada"] == "R4_EXPANSION"
+    assert "Prime" in expl["factor_principal"] or "Historial" in expl["factor_principal"]
+    assert len(expl["waterfall_data"]["labels"]) >= 4
+    assert "ampliación proactiva" in expl["explicacion_consumidor"]
+
+
+def test_explainability_portfolio_batch(engine):
+    """Prueba el enriquecimiento masivo de la cartera con variables vectorizadas de XAI."""
+    from src.data_generator import generate_synthetic_portfolio
+    from src.engine.early_warning import EarlyWarningSystem
+    from src.engine.explainability import explain_portfolio
+
+    df_base = generate_synthetic_portfolio(100, random_seed=42)
+    df_clean, _ = validate_portfolio_df(df_base)
+    df_feat = compute_behavioral_features(df_clean)
+    df_dec = engine.process_portfolio(df_feat)
+    ews = EarlyWarningSystem()
+    df_full = ews.evaluate_portfolio(df_dec)
+
+    # Enriquecer con explicabilidad
+    df_explained = explain_portfolio(df_full)
+
+    expected_cols = [
+        "FACTOR_PRINCIPAL_RIESGO",
+        "FACTOR_SECUNDARIO_RIESGO",
+        "PCT_CONTRIBUCION_PRINCIPAL",
+        "ACCION_REHABILITACION_RECOMENDADA"
+    ]
+    for col in expected_cols:
+        assert col in df_explained.columns
+        assert df_explained[col].isnull().sum() == 0
+        assert len(df_explained[col]) == 100
+
+
+
 
 

@@ -193,3 +193,4 @@ Con el desarrollo de este cuarto entregable semanal, se certifica el **cumplimie
 **Marco Antonio Oroza Ortega**  
 División de Informática  
 Tecnológico de Estudios Superiores de Ecatepec (TESE)
+

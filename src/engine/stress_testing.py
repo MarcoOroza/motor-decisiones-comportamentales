@@ -213,3 +213,4 @@ def run_stress_scenario_comparison(
         }
 
     return scenarios_summary
+

@@ -20,6 +20,11 @@ from src.engine.stress_testing import (
     run_stress_scenario_comparison,
     MACRO_SCENARIOS,
 )
+from src.engine.explainability import (
+    RiskExplainer,
+    explain_decision,
+    explain_portfolio,
+)
 
 __all__ = [
     "PolicyParameters",
@@ -41,4 +46,7 @@ __all__ = [
     "evaluate_rule_2_contencion",
     "evaluate_rule_3_mitigacion",
     "evaluate_rule_4_expansion",
+    "RiskExplainer",
+    "explain_decision",
+    "explain_portfolio",
 ]
