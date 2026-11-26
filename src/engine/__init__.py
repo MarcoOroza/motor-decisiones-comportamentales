@@ -25,6 +25,10 @@ from src.engine.explainability import (
     explain_decision,
     explain_portfolio,
 )
+from src.engine.raroc_ifrs9 import (
+    FinancialParameters,
+    RarocIfrs9Analyzer,
+)
 
 __all__ = [
     "PolicyParameters",
@@ -49,4 +53,6 @@ __all__ = [
     "RiskExplainer",
     "explain_decision",
     "explain_portfolio",
+    "FinancialParameters",
+    "RarocIfrs9Analyzer",
 ]

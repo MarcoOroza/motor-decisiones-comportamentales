@@ -11,6 +11,26 @@
 
 Todas las modificaciones notables y evoluciones metodológicas de este proyecto se documentan en este archivo conforme al estándar *Keep a Changelog*, adaptado para el seguimiento académico y de ingeniería de software.
 
+## [4.0.0] - Semana 6 (Noviembre 2026) — Optimización Financiera RAROC y Pérdida Esperada (IFRS 9 PD/LGD/EAD)
+### 🚀 Agregado (New Features)
+- **Módulo `src/engine/raroc_ifrs9.py`:** Motor actuarial y financiero vectorizado para el cálculo de **Pérdida Esperada (Expected Loss - EL)** bajo la norma internacional **IFRS 9** y **Rentabilidad Ajustada por Riesgo sobre Capital (RAROC)**.
+- **Modelado Actuarial de Parámetros de Riesgo (`RarocIfrs9Analyzer`):**
+  - **Probabilidad de Incumplimiento a 12 meses ($PD_{12M}$):** Función logística calibrada por Score FICO, días de atraso, saturación de línea, fatiga de pagos mínimos y antecedente de reestructura ($PD=100\%$ en Default $M1 \ge 90$).
+  - **Severidad de la Pérdida ($LGD$):** Calibrada al $75\%$ base en consumo sin garantía (escalando a $85\%$ en cuentas reestructuradas).
+  - **Exposición al Momento del Incumplimiento ($EAD$):** Cálculo Pre-Decisión y Post-Decisión incorporando el Factor de Conversión Crediticia ($CCF = 50\%$) sobre la línea disponible no dispuesta, anulando el disponible en cuentas canceladas ($R_1$) o bloqueadas ($R_2$).
+  - **Clasificación Automática en Etapas IFRS 9:** Segmentación en `Stage 1 (Normal)`, `Stage 2 (SICR - Deterioro Significativo)` y `Stage 3 (Default)`.
+- **Evaluación Económica RAROC:**
+  - Cálculo de ingreso financiero neto de probabilidad de incumplimiento, costo de fondeo (TIIE $9.5\%$), costo operativo ($\$450$ MXN/año), pérdida esperada y capital regulatorio ICAP ($10.5\%$).
+  - Clasificación automática por creación de valor respecto al *Hurdle Rate* institucional ($15\%$): `GENERA_VALOR (>=15%)`, `MARGINAL (0%-15%)` y `DESTRUYE_VALOR (<0%)`.
+- **Pestaña 8 Interactiva en el Dashboard (`src/app/dashboard.py`):**
+  - "💰 Rentabilidad RAROC & IFRS 9": Simulador en vivo de parámetros financieros (tasa de interés, TIIE, LGD, Hurdle Rate), KPIs de ahorro en pérdida esperada (**\$550,804.26 MXN** en cartera base), gráfica de Etapas IFRS 9 y gráfica de RAROC promedio por política.
+- **2 Nuevas Pruebas Unitarias en Pytest:** `test_raroc_ifrs9_individual_stages_and_el` y `test_raroc_ifrs9_portfolio_summary`, elevando la batería total a **24 pruebas unitarias (100% exitosas)**.
+
+### 💡 Racional Técnico y Financiero (¿Por qué se agregó?)
+- **Puente entre Riesgo y Rentabilidad Bancaria:** Un comité de crédito no solo busca minimizar pérdidas, sino maximizar el retorno ajustado por el capital regulatorio exigido por Basilea III. Este módulo demuestra cuantitativamente cuánto dinero ahorra el motor en reservas IFRS 9 al contener cuentas deterioradas y qué tan rentables ($+142.78\%$ RAROC promedio) son las expansiones en el segmento Prime.
+
+---
+
 ## [3.5.0] - Semana 5 (Noviembre 2026) — Módulo de Explicabilidad Algorítmica (XAI), Atribución Local y Derecho a la Explicación
 ### 🚀 Agregado (New Features)
 - **Módulo `src/engine/explainability.py`:** Motor determinístico de explicabilidad algorítmica (Explainable AI - XAI) y atribución local de factores causales de riesgo.

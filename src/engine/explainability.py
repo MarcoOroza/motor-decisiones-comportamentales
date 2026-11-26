@@ -311,3 +311,4 @@ def explain_portfolio(df_decisions: pd.DataFrame, params: Optional[PolicyParamet
     """Función de conveniencia para enriquecer una cartera completa con explicabilidad."""
     explainer = RiskExplainer(params)
     return explainer.explain_portfolio(df_decisions)
+

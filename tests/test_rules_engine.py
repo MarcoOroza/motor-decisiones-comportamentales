@@ -499,6 +499,70 @@ def test_explainability_portfolio_batch(engine):
         assert len(df_explained[col]) == 100
 
 
+def test_raroc_ifrs9_individual_stages_and_el(engine):
+    """Prueba cálculo actuarial IFRS 9 (PD, LGD, EAD, EL) y RAROC en cuentas sanas vs default."""
+    from src.engine.raroc_ifrs9 import RarocIfrs9Analyzer
+
+    analyzer = RarocIfrs9Analyzer()
+
+    # Cuenta Prime sana -> Stage 1, baja PD, RAROC positivo
+    df_prime = make_single_account_df(
+        SCORE_COMPORTAMENTAL=780,
+        PORC_USO_LINEA=55.0,
+        SALDO_ACTUAL=27500.0,
+        LIMITE_CREDITO_ACTUAL=50000.0,
+        DIAS_ATRASO_M1=0,
+        DIAS_ATRASO_M2=0,
+        DIAS_ATRASO_M3=0,
+        ANTIGUEDAD_CUENTA_MESES=36,
+        NUM_SOBREGIROS_U6M=0,
+        FLAG_REESTRUCTURA_PREVIA=0
+    )
+    res_prime = analyzer.evaluate_portfolio(engine.process_portfolio(df_prime))
+    assert res_prime.iloc[0]["STAGE_IFRS9"] == "Stage 1 (Normal)"
+    assert res_prime.iloc[0]["PD_12M_PCT"] < 5.0
+    assert res_prime.iloc[0]["RAROC_PCT"] > 15.0
+    assert res_prime.iloc[0]["DIAGNOSTICO_RAROC"] == "GENERA_VALOR (>=15%)"
+
+    # Cuenta Default -> Stage 3, PD = 100%, ahorro en EAD/EL por cancelación
+    df_default = make_single_account_df(
+        DIAS_ATRASO_M1=95,
+        SALDO_ACTUAL=20000.0,
+        LIMITE_CREDITO_ACTUAL=50000.0,
+        SCORE_COMPORTAMENTAL=420
+    )
+    res_def = analyzer.evaluate_portfolio(engine.process_portfolio(df_default))
+    assert res_def.iloc[0]["STAGE_IFRS9"] == "Stage 3 (Default)"
+    assert res_def.iloc[0]["PD_12M_PCT"] == 100.0
+    assert res_def.iloc[0]["EAD_POST"] == 20000.0
+    assert res_def.iloc[0]["AHORRO_PERDIDA_ESPERADA"] > 0.0
+    assert res_def.iloc[0]["DIAGNOSTICO_RAROC"] == "DESTRUYE_VALOR (<0%)"
+
+
+def test_raroc_ifrs9_portfolio_summary(engine):
+    """Prueba la agregación financiera IFRS 9 y RAROC sobre una cartera completa."""
+    from src.data_generator import generate_synthetic_portfolio
+    from src.engine.early_warning import EarlyWarningSystem
+    from src.engine.raroc_ifrs9 import RarocIfrs9Analyzer
+
+    df_base = generate_synthetic_portfolio(200, random_seed=42)
+    df_clean, _ = validate_portfolio_df(df_base)
+    df_feat = compute_behavioral_features(df_clean)
+    df_dec = engine.process_portfolio(df_feat)
+    df_ews = EarlyWarningSystem().evaluate_portfolio(df_dec)
+
+    analyzer = RarocIfrs9Analyzer()
+    df_fin = analyzer.evaluate_portfolio(df_ews)
+    summary = analyzer.generate_financial_summary(df_fin)
+
+    assert summary["ead_actual_total_mxn"] > 0
+    assert summary["perdida_esperada_post_mxn"] <= summary["perdida_esperada_actual_mxn"]
+    assert summary["ahorro_perdida_esperada_mxn"] >= 0
+    assert "Stage 1 (Normal)" in summary["distribucion_ifrs9"]
+    assert "raroc_cartera_pct" in summary
+
+
+
 
 
 

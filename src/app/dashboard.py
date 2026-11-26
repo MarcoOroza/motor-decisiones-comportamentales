@@ -38,6 +38,10 @@ from src.engine.explainability import (
     explain_decision,
     explain_portfolio,
 )
+from src.engine.raroc_ifrs9 import (
+    FinancialParameters,
+    RarocIfrs9Analyzer,
+)
 from src.data_generator import generate_synthetic_portfolio
 
 
@@ -386,7 +390,16 @@ with st.sidebar:
 
     with st.expander("📝 Bitácora Semanal (Changelog)", expanded=False):
         st.markdown("""
-        **v3.5.0 (Semana 5 — Fase Enterprise: Módulo de Explicabilidad Algorítmica XAI y Atribución Local de Riesgo)**
+        **v4.0.0 (Semana 6 — Fase Enterprise: Optimización Financiera RAROC & Pérdida Esperada IFRS 9)**
+        - 💰 **Cálculo Actuarial IFRS 9 (PD, LGD, EAD):** Modelado logístico de Probabilidad de Incumplimiento a 12 meses, Severidad de Pérdida (LGD) y Exposición al Default (EAD) con factor de conversión CCF (50%).
+        - 📉 **Ahorro en Pérdida Esperada ($EL = PD \\times LGD \\times EAD$):** Comparativa económica Pre-Decisión vs. Post-Decisión demostrando la reducción de reservas preventivas mediante el motor.
+        - 🏦 **Rentabilidad Ajustada por Riesgo (RAROC):** Cálculo de retorno neto descontando fondeo (TIIE), costo operativo y pérdida esperada sobre el capital regulatorio ICAP (10.5%).
+        - 📊 **Pestaña 8 Interactiva:** Simulador en vivo de sensibilidad financiera y clasificación de etapas **IFRS 9 (Stage 1, Stage 2 y Stage 3)**.
+        
+        *Racional:* Alinear el control de riesgo crediticio con la creación de valor económico real para la institución financiera, garantizando que cada límite asignado optimice el retorno sobre el capital regulatorio.
+        
+        ---
+        **v3.5.0 (Semana 5 — Explicabilidad Algorítmica XAI y Atribución Local de Riesgo)**
         - 🧠 **Explainable AI (XAI) & Atribución Local:** Descomposición determinística del riesgo por variable (mora, sobregiro, utilización, score y fatiga de pagos mínimos).
         - 📊 **Gráfico de Cascada (Waterfall Attribution Chart):** Visualización interactiva en Plotly de la contribución porcentual de cada driver de riesgo para cada expediente.
         - 📜 **Cumplimiento Regulatorio del "Derecho a la Explicación":** Generación de dictámenes transparentes en lenguaje natural para el consumidor según normativas CNBV (Art. 65 CUB) y Basilea III/IV.
@@ -460,20 +473,26 @@ if df_raw is not None:
     explainer = RiskExplainer(policy_params)
     df_decisions = explainer.explain_portfolio(df_decisions)
 
-    # 6. Auditoría y métricas consolidadas
+    # 6. Módulo Actuarial IFRS 9 & Rentabilidad Ajustada por Riesgo (RAROC)
+    raroc_analyzer = RarocIfrs9Analyzer()
+    df_decisions = raroc_analyzer.evaluate_portfolio(df_decisions)
+    fin_summary = raroc_analyzer.generate_financial_summary(df_decisions)
+
+    # 7. Auditoría y métricas consolidadas
     audit_summary = generate_audit_summary(df_decisions)
     
     # -------------------------------------------------------------------------
     # TABS PRINCIPALES CON EXPERIMENTACIÓN METODOLÓGICA
     # -------------------------------------------------------------------------
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs([
         "📊 Resumen Ejecutivo y KPIs",
         "⚙️ Matriz de Transición & Riesgo",
         "🚨 Alertas Tempranas (EWS)",
         "🔍 Expediente y Auditoría 360°",
         "📁 Cartera Decidida & Logs",
         "🥊 Metodología Champion vs Challenger",
-        "⚡ Pruebas de Estrés Masivo & SLA"
+        "⚡ Pruebas de Estrés Masivo & SLA",
+        "💰 Rentabilidad RAROC & IFRS 9"
     ])
 
     # Paleta de colores institucional fintech
@@ -1478,6 +1497,107 @@ if df_raw is not None:
         st.plotly_chart(fig_macro, use_container_width=True)
 
         st.success("🏛️ **Conclusión de Resiliencia Institucional:** El motor demuestra una respuesta amortiguadora automática: ante una crisis macroeconómica severa, contrae la exposición neta en más de **$5.2 millones de pesos**, frena el 98.5% de los aumentos de cupo y activa mecanismos de contención preventiva en el **55.7% de la cartera**, salvaguardando la solvencia patrimonial de la institución de crédito.")
+
+    # -------------------------------------------------------------------------
+    # TAB 8: RENTABILIDAD RAROC Y PÉRDIDA ESPERADA (IFRS 9)
+    # -------------------------------------------------------------------------
+    with tab8:
+        st.subheader("Optimización Financiera RAROC y Reservas de Pérdida Esperada (IFRS 9)")
+        st.markdown("Evaluación actuarial de **Probabilidad de Incumplimiento ($PD_{12M}$)**, **Severidad ($LGD$)**, **Exposición al Default ($EAD$)** y creación de valor económico sobre el capital regulatorio (**RAROC**).")
+
+        with st.expander("⚙️ Parámetros Actuariales y Financieros (Simulación en Vivo)", expanded=False):
+            col_fp1, col_fp2, col_fp3, col_fp4 = st.columns(4)
+            with col_fp1:
+                f_tasa = st.slider("Tasa de Interés Anual (%)", 18.0, 60.0, 38.0, 1.0) / 100.0
+            with col_fp2:
+                f_fondeo = st.slider("Costo de Fondeo TIIE (%)", 4.0, 15.0, 9.5, 0.5) / 100.0
+            with col_fp3:
+                f_lgd = st.slider("Severidad de Pérdida Base LGD (%)", 45.0, 95.0, 75.0, 5.0) / 100.0
+            with col_fp4:
+                f_hurdle = st.slider("Hurdle Rate RAROC Mínimo (%)", 10.0, 25.0, 15.0, 1.0)
+
+        sim_fin_params = FinancialParameters(
+            tasa_interes_anual=f_tasa,
+            costo_fondeo_anual=f_fondeo,
+            lgd_base=f_lgd,
+            hurdle_rate_raroc=f_hurdle,
+        )
+        sim_analyzer = RarocIfrs9Analyzer(sim_fin_params)
+        df_fin_sim = sim_analyzer.evaluate_portfolio(df_decisions)
+        f_sum = sim_analyzer.generate_financial_summary(df_fin_sim)
+
+        col_r1, col_r2, col_r3, col_r4 = st.columns(4)
+        with col_r1:
+            st.metric(
+                "Pérdida Esperada Pre-Motor (EL)",
+                f"${f_sum['perdida_esperada_actual_mxn']:,.2f}",
+                help="Reservas requeridas antes de aplicar las decisiones de contención y mitigación."
+            )
+        with col_r2:
+            st.metric(
+                "Pérdida Esperada Post-Motor (EL)",
+                f"${f_sum['perdida_esperada_post_mxn']:,.2f}",
+                delta=f"-${f_sum['ahorro_perdida_esperada_mxn']:,.2f} Ahorro",
+                delta_color="normal"
+            )
+        with col_r3:
+            st.metric(
+                "RAROC Global de Cartera",
+                f"{f_sum['raroc_cartera_pct']:.2f}%",
+                delta=f"Meta Hurdle: {f_hurdle:.1f}%"
+            )
+        with col_r4:
+            st.metric(
+                "Retorno Neto Ajustado por Riesgo",
+                f"${f_sum['retorno_neto_riesgo_mxn']:,.2f}",
+                delta=f"Capital ICAP: ${f_sum['capital_regulatorio_total_mxn']:,.0f}"
+            )
+
+        st.markdown("---")
+        col_c1, col_c2 = st.columns(2)
+
+        with col_c1:
+            st.markdown("#### 🏛️ Clasificación de Cartera por Etapa IFRS 9")
+            stage_counts = df_fin_sim["STAGE_IFRS9"].value_counts().reset_index()
+            stage_counts.columns = ["Etapa IFRS 9", "Cuentas"]
+            fig_stage = px.pie(
+                stage_counts,
+                names="Etapa IFRS 9",
+                values="Cuentas",
+                hole=0.45,
+                color="Etapa IFRS 9",
+                color_discrete_map={
+                    "Stage 1 (Normal)": "#10b981",
+                    "Stage 2 (SICR)": "#f59e0b",
+                    "Stage 3 (Default)": "#ef4444"
+                }
+            )
+            fig_stage.update_layout(height=340, margin=dict(t=20, b=20, l=20, r=20), font=dict(family="Plus Jakarta Sans"))
+            st.plotly_chart(fig_stage, use_container_width=True)
+
+        with col_c2:
+            st.markdown("#### 💎 RAROC Promedio (%) por Política de Decisión")
+            raroc_by_rule = df_fin_sim.groupby("REGLA_DISPARADA")["RAROC_PCT"].mean().reset_index()
+            raroc_by_rule.columns = ["Regla", "RAROC Promedio (%)"]
+            fig_raroc = px.bar(
+                raroc_by_rule,
+                x="Regla",
+                y="RAROC Promedio (%)",
+                color="RAROC Promedio (%)",
+                color_continuous_scale=["#ef4444", "#f59e0b", "#10b981"],
+                text_auto=".1f"
+            )
+            fig_raroc.add_hline(y=f_hurdle, line_dash="dash", line_color="#0f172a", annotation_text=f"Hurdle Rate ({f_hurdle}%)")
+            fig_raroc.update_layout(height=340, margin=dict(t=20, b=20, l=20, r=20), font=dict(family="Plus Jakarta Sans"))
+            st.plotly_chart(fig_raroc, use_container_width=True)
+
+        with st.expander("📋 Detalle Actuarial por Cuenta (PD, LGD, EAD, EL y RAROC)", expanded=False):
+            cols_fin = [
+                "ID_CLIENTE", "REGLA_DISPARADA", "STAGE_IFRS9", "PD_12M_PCT", "LGD_PCT",
+                "EAD_ACTUAL", "EAD_POST", "PERDIDA_ESPERADA_ACTUAL", "PERDIDA_ESPERADA_POST",
+                "AHORRO_PERDIDA_ESPERADA", "RAROC_PCT", "DIAGNOSTICO_RAROC"
+            ]
+            st.dataframe(df_fin_sim[cols_fin], use_container_width=True, height=320)
 
 else:
     st.warning("No se ha cargado ninguna cartera crediticia. Seleccione una fuente en la barra lateral.")
