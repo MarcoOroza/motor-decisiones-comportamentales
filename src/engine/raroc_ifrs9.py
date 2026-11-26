@@ -166,3 +166,4 @@ class RarocIfrs9Analyzer:
             "distribucion_ifrs9": stage_dist,
             "distribucion_raroc": raroc_dist,
         }
+

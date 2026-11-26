@@ -562,6 +562,70 @@ def test_raroc_ifrs9_portfolio_summary(engine):
     assert "raroc_cartera_pct" in summary
 
 
+def test_fraud_detection_individual_patterns(engine):
+    """Prueba las reglas sintomáticas anti-fraude: Bust-Out, Velocidad, Ticket Spike y Geo ATO."""
+    from src.engine.fraud_detection import FraudDetectionEngine
+
+    fraud_engine = FraudDetectionEngine()
+
+    # Caso 1: Fraude Bust-Out + Geo-Anomalía -> CRITICO_BLOQUEO_PREVENTIVO
+    df_bust = make_single_account_df(
+        ANTIGUEDAD_CUENTA_MESES=3,
+        PORC_USO_LINEA=94.0,
+        SALDO_ACTUAL=47000.0,
+        LIMITE_CREDITO_ACTUAL=50000.0,
+        NUM_SOBREGIROS_U6M=1
+    )
+    df_bust["TX_24H_COUNT"] = 15
+    df_bust["RATIO_TICKET_ATIPICO"] = 4.5
+    df_bust["FLAG_GEO_ANOMALIA"] = 1
+
+    res_crit = fraud_engine.evaluate_portfolio(engine.process_portfolio(df_bust))
+    assert res_crit.iloc[0]["FLAG_FRAUD_BUST_OUT"] == 1
+    assert res_crit.iloc[0]["FLAG_FRAUD_VELOCIDAD"] == 1
+    assert res_crit.iloc[0]["FLAG_FRAUD_TICKET_SPIKE"] == 1
+    assert res_crit.iloc[0]["FLAG_FRAUD_GEO_ATO"] == 1
+    assert res_crit.iloc[0]["NIVEL_ALERTA_FRAUDE"] == "CRITICO_BLOQUEO_PREVENTIVO"
+    assert res_crit.iloc[0]["SCORE_RIESGO_FRAUDE"] >= 60.0
+
+    # Caso 2: Cuenta limpia normal -> BAJO_NORMAL
+    df_clean = make_single_account_df(
+        ANTIGUEDAD_CUENTA_MESES=36,
+        PORC_USO_LINEA=35.0,
+        SALDO_ACTUAL=17500.0,
+        LIMITE_CREDITO_ACTUAL=50000.0,
+        NUM_SOBREGIROS_U6M=0
+    )
+    df_clean["TX_24H_COUNT"] = 2
+    df_clean["RATIO_TICKET_ATIPICO"] = 1.0
+    df_clean["FLAG_GEO_ANOMALIA"] = 0
+
+    res_clean = fraud_engine.evaluate_portfolio(engine.process_portfolio(df_clean))
+    assert res_clean.iloc[0]["NUM_FLAGS_FRAUDE"] == 0
+    assert res_clean.iloc[0]["NIVEL_ALERTA_FRAUDE"] == "BAJO_NORMAL"
+
+
+def test_fraud_detection_portfolio_summary(engine):
+    """Prueba la evaluación masiva anti-fraude y el resumen ejecutivo de exposición protegida."""
+    from src.data_generator import generate_synthetic_portfolio
+    from src.engine.fraud_detection import FraudDetectionEngine
+
+    df_base = generate_synthetic_portfolio(200, random_seed=42)
+    df_clean, _ = validate_portfolio_df(df_base)
+    df_feat = compute_behavioral_features(df_clean)
+    df_dec = engine.process_portfolio(df_feat)
+
+    fraud_engine = FraudDetectionEngine(random_seed=42)
+    df_fraud = fraud_engine.evaluate_portfolio(df_dec)
+    summary = fraud_engine.generate_fraud_summary(df_fraud)
+
+    assert summary["total_cuentas"] == 200
+    assert "distribucion_alertas" in summary
+    assert "conteo_por_regla" in summary
+    assert summary["exposicion_protegida_mxn"] >= 0.0
+
+
+
 
 
 

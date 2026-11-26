@@ -29,6 +29,11 @@ from src.engine.raroc_ifrs9 import (
     FinancialParameters,
     RarocIfrs9Analyzer,
 )
+from src.engine.fraud_detection import (
+    FraudParameters,
+    FraudDetectionEngine,
+    FRAUD_CATALOG,
+)
 
 __all__ = [
     "PolicyParameters",
@@ -55,4 +60,7 @@ __all__ = [
     "explain_portfolio",
     "FinancialParameters",
     "RarocIfrs9Analyzer",
+    "FraudParameters",
+    "FraudDetectionEngine",
+    "FRAUD_CATALOG",
 ]

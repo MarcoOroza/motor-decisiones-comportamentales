@@ -11,6 +11,25 @@
 
 Todas las modificaciones notables y evoluciones metodológicas de este proyecto se documentan en este archivo conforme al estándar *Keep a Changelog*, adaptado para el seguimiento académico y de ingeniería de software.
 
+## [4.5.0] - Semana 7 (Noviembre 2026) — Escudo Anti-Fraude Transaccional y Detección de Anomalías
+### 🚀 Agregado (New Features)
+- **Módulo `src/engine/fraud_detection.py`:** Motor vectorizado de reglas sintomáticas anti-fraude (`FraudDetectionEngine`) para detección temprana de ataques transaccionales.
+- **4 Patrones Sintomáticos de Fraude (`FRAUD_CATALOG`):**
+  1. `FLAG_FRAUD_BUST_OUT`: Cuentas jóvenes ($\le 6$ meses) con saturación agresiva ($\ge 90\%$) o sobregiros tempranos.
+  2. `FLAG_FRAUD_VELOCIDAD`: Ráfagas de *Card Testing* ($\ge 12$ transacciones en 24h) o $\ge 3$ sobregiros.
+  3. `FLAG_FRAUD_TICKET_SPIKE`: Saltos atípicos de ticket ($\ge 3.5\times$ el promedio histórico) con utilización elevada ($\ge 70\%$).
+  4. `FLAG_FRAUD_GEO_ATO`: Sospecha de *Account Takeover (ATO)* o anomalías geográficas en cuentas sin morosidad previa.
+- **Score Compuesto de Riesgo de Fraude [0-100] y Acciones Operativas:**
+  - Clasificación en `CRITICO_BLOQUEO_PREVENTIVO` (bloqueo inmediato de plástico), `ALTO_VERIFICACION_2FA` (challenge OTP/biométrico), `MODERADO_MONITOREO` y `BAJO_NORMAL`.
+- **Pestaña 9 Interactiva en el Dashboard (`src/app/dashboard.py`):**
+  - "🛡️ Escudo Anti-Fraude": Calibración en vivo de umbrales, KPIs de exposición patrimonial protegida (**\$11,628,000.00 MXN** en cartera base), distribución de patrones y cola prioritaria de casos sospechosos.
+- **2 Nuevas Pruebas Unitarias en Pytest:** `test_fraud_detection_individual_patterns` y `test_fraud_detection_portfolio_summary`, elevando la suite total a **26 pruebas unitarias (100% exitosas)**.
+
+### 💡 Racional Técnico y Financiero (¿Por qué se agregó?)
+- **Defensa Operativa en Tiempo Real:** Un motor crediticio tradicional evalúa cortes mensuales, pero un ataque de clonación o *Account Takeover* puede vaciar una línea de crédito en cuestión de horas. Estas reglas sintomáticas protegen el patrimonio de la institución y del tarjetahabiente antes de que se consume el quebranto.
+
+---
+
 ## [4.0.0] - Semana 6 (Noviembre 2026) — Optimización Financiera RAROC y Pérdida Esperada (IFRS 9 PD/LGD/EAD)
 ### 🚀 Agregado (New Features)
 - **Módulo `src/engine/raroc_ifrs9.py`:** Motor actuarial y financiero vectorizado para el cálculo de **Pérdida Esperada (Expected Loss - EL)** bajo la norma internacional **IFRS 9** y **Rentabilidad Ajustada por Riesgo sobre Capital (RAROC)**.

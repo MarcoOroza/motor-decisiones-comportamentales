@@ -42,6 +42,11 @@ from src.engine.raroc_ifrs9 import (
     FinancialParameters,
     RarocIfrs9Analyzer,
 )
+from src.engine.fraud_detection import (
+    FraudParameters,
+    FraudDetectionEngine,
+    FRAUD_CATALOG,
+)
 from src.data_generator import generate_synthetic_portfolio
 
 
@@ -390,7 +395,15 @@ with st.sidebar:
 
     with st.expander("📝 Bitácora Semanal (Changelog)", expanded=False):
         st.markdown("""
-        **v4.0.0 (Semana 6 — Fase Enterprise: Optimización Financiera RAROC & Pérdida Esperada IFRS 9)**
+        **v4.5.0 (Semana 7 — Fase Enterprise: Escudo Anti-Fraude Transaccional y Anomalías)**
+        - 🛡️ **Módulo `fraud_detection.py`:** Reglas sintomáticas vectorizadas para detectar **Fraude Bust-Out** (cuentas nuevas saturadas), **Velocidad / Card Testing** ($\ge 12$ tx/24h), **Salto Atípico de Ticket** ($\ge 3.5\times$) y **Account Takeover (ATO / Geo-Anomalía)**.
+        - 🚨 **Score de Riesgo de Fraude [0-100]:** Clasificación automática en *Bloqueo Preventivo*, *Challenge OTP/Biométrico 2FA*, *Monitoreo Silencioso* y *Normal*.
+        - 🔒 **Pestaña 9 Interactiva:** Simulador en vivo de umbrales anti-fraude, métricas de exposición patrimonial protegida y tablero de casos críticos.
+        
+        *Racional:* Blindar operativamente la cartera contra ataques transaccionales, clonación y robo de identidad en tiempo real antes de que se consuma la línea disponible.
+        
+        ---
+        **v4.0.0 (Semana 6 — Optimización Financiera RAROC & Pérdida Esperada IFRS 9)**
         - 💰 **Cálculo Actuarial IFRS 9 (PD, LGD, EAD):** Modelado logístico de Probabilidad de Incumplimiento a 12 meses, Severidad de Pérdida (LGD) y Exposición al Default (EAD) con factor de conversión CCF (50%).
         - 📉 **Ahorro en Pérdida Esperada ($EL = PD \\times LGD \\times EAD$):** Comparativa económica Pre-Decisión vs. Post-Decisión demostrando la reducción de reservas preventivas mediante el motor.
         - 🏦 **Rentabilidad Ajustada por Riesgo (RAROC):** Cálculo de retorno neto descontando fondeo (TIIE), costo operativo y pérdida esperada sobre el capital regulatorio ICAP (10.5%).
@@ -478,13 +491,18 @@ if df_raw is not None:
     df_decisions = raroc_analyzer.evaluate_portfolio(df_decisions)
     fin_summary = raroc_analyzer.generate_financial_summary(df_decisions)
 
-    # 7. Auditoría y métricas consolidadas
+    # 7. Módulo de Reglas Sintomáticas Anti-Fraude Transaccional
+    fraud_engine = FraudDetectionEngine(random_seed=42)
+    df_decisions = fraud_engine.evaluate_portfolio(df_decisions)
+    fraud_summary = fraud_engine.generate_fraud_summary(df_decisions)
+
+    # 8. Auditoría y métricas consolidadas
     audit_summary = generate_audit_summary(df_decisions)
     
     # -------------------------------------------------------------------------
     # TABS PRINCIPALES CON EXPERIMENTACIÓN METODOLÓGICA
     # -------------------------------------------------------------------------
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9 = st.tabs([
         "📊 Resumen Ejecutivo y KPIs",
         "⚙️ Matriz de Transición & Riesgo",
         "🚨 Alertas Tempranas (EWS)",
@@ -492,7 +510,8 @@ if df_raw is not None:
         "📁 Cartera Decidida & Logs",
         "🥊 Metodología Champion vs Challenger",
         "⚡ Pruebas de Estrés Masivo & SLA",
-        "💰 Rentabilidad RAROC & IFRS 9"
+        "💰 Rentabilidad RAROC & IFRS 9",
+        "🛡️ Escudo Anti-Fraude"
     ])
 
     # Paleta de colores institucional fintech
@@ -1598,6 +1617,97 @@ if df_raw is not None:
                 "AHORRO_PERDIDA_ESPERADA", "RAROC_PCT", "DIAGNOSTICO_RAROC"
             ]
             st.dataframe(df_fin_sim[cols_fin], use_container_width=True, height=320)
+
+    # -------------------------------------------------------------------------
+    # TAB 9: ESCUDO ANTI-FRAUDE TRANSACCIONAL Y ANOMALÍAS
+    # -------------------------------------------------------------------------
+    with tab9:
+        st.subheader("Escudo Anti-Fraude Transaccional y Detección de Anomalías (Fraud Shield)")
+        st.markdown("Detección sintomática de **Fraude Bust-Out**, **Card Testing (Velocidad)**, **Clonación (Salto de Ticket)** y **Account Takeover (ATO / Geo-Anomalía)**.")
+
+        with st.expander("⚙️ Calibración de Umbrales Anti-Fraude (Simulación en Vivo)", expanded=False):
+            col_fr1, col_fr2, col_fr3, col_fr4 = st.columns(4)
+            with col_fr1:
+                fr_ant = st.slider("Antigüedad Bust-Out (Meses <=)", 3, 12, 6, 1)
+            with col_fr2:
+                fr_tx = st.slider("Velocidad Máx. Tx / 24h", 6, 20, 12, 1)
+            with col_fr3:
+                fr_ratio = st.slider("Ratio Salto Ticket Atípico (x)", 2.0, 6.0, 3.5, 0.5)
+            with col_fr4:
+                fr_score = st.slider("Score Crítico Bloqueo (>=)", 45, 85, 60, 5)
+
+        sim_fraud_params = FraudParameters(
+            antiguedad_bust_out_meses=fr_ant,
+            max_tx_24h_normal=fr_tx,
+            ratio_ticket_atipico_umbral=fr_ratio,
+            score_critico_bloqueo=fr_score,
+        )
+        sim_fraud_engine = FraudDetectionEngine(sim_fraud_params, random_seed=42)
+        df_fraud_sim = sim_fraud_engine.evaluate_portfolio(df_decisions)
+        fr_sum = sim_fraud_engine.generate_fraud_summary(df_fraud_sim)
+
+        col_fk1, col_fk2, col_fk3, col_fk4 = st.columns(4)
+        with col_fk1:
+            st.metric("Bloqueos Preventivos Críticos", f"{fr_sum['cuentas_criticas']:,}", delta="Acción Inmediata", delta_color="inverse")
+        with col_fk2:
+            st.metric("Alertas Challenge 2FA / OTP", f"{fr_sum['cuentas_altas_2fa']:,}", delta=f"{fr_sum['tasa_alerta_activa_pct']:.1f}% Cartera Activa")
+        with col_fk3:
+            st.metric("Exposición Patrimonial Protegida", f"${fr_sum['exposicion_protegida_mxn']:,.2f}", help="Suma de líneas de crédito resguardadas ante sospecha crítica o alta.")
+        with col_fk4:
+            st.metric("Score Fraude Promedio", f"{fr_sum['score_fraude_promedio']:.1f} / 100")
+
+        st.markdown("---")
+        col_fc1, col_fc2 = st.columns(2)
+        with col_fc1:
+            st.markdown("#### 🎯 Incidencia por Patrón Sintomático de Fraude")
+            reglas_df = pd.DataFrame([
+                {"Patrón": "Bust-Out (Cuenta Joven Saturada)", "Casos": fr_sum["conteo_por_regla"]["BUST_OUT"]},
+                {"Patrón": "Velocidad Tx / Card Testing", "Casos": fr_sum["conteo_por_regla"]["VELOCIDAD_TX"]},
+                {"Patrón": "Salto Atípico de Ticket (Clonación)", "Casos": fr_sum["conteo_por_regla"]["TICKET_SPIKE"]},
+                {"Patrón": "Account Takeover / Geo-Anomalía", "Casos": fr_sum["conteo_por_regla"]["GEO_ATO"]},
+            ])
+            fig_fr_bar = px.bar(
+                reglas_df,
+                x="Casos",
+                y="Patrón",
+                orientation="h",
+                color="Casos",
+                color_continuous_scale="Reds",
+                text_auto=True
+            )
+            fig_fr_bar.update_layout(height=320, showlegend=False, margin=dict(t=20, b=20, l=20, r=20), font=dict(family="Plus Jakarta Sans"))
+            st.plotly_chart(fig_fr_bar, use_container_width=True)
+
+        with col_fc2:
+            st.markdown("#### 🚨 Distribución de Niveles de Alerta Anti-Fraude")
+            nivel_df = df_fraud_sim["NIVEL_ALERTA_FRAUDE"].value_counts().reset_index()
+            nivel_df.columns = ["Nivel de Alerta", "Cuentas"]
+            fig_fr_pie = px.pie(
+                nivel_df,
+                names="Nivel de Alerta",
+                values="Cuentas",
+                hole=0.45,
+                color="Nivel de Alerta",
+                color_discrete_map={
+                    "CRITICO_BLOQUEO_PREVENTIVO": "#ef4444",
+                    "ALTO_VERIFICACION_2FA": "#f97316",
+                    "MODERADO_MONITOREO": "#f59e0b",
+                    "BAJO_NORMAL": "#10b981"
+                }
+            )
+            fig_fr_pie.update_layout(height=320, margin=dict(t=20, b=20, l=20, r=20), font=dict(family="Plus Jakarta Sans"))
+            st.plotly_chart(fig_fr_pie, use_container_width=True)
+
+        st.markdown("#### 🔍 Cola Prioritaria de Casos Sospechosos (Críticos & 2FA)")
+        df_fraud_alerts = df_fraud_sim[
+            df_fraud_sim["NIVEL_ALERTA_FRAUDE"].isin(["CRITICO_BLOQUEO_PREVENTIVO", "ALTO_VERIFICACION_2FA"])
+        ].sort_values(by="SCORE_RIESGO_FRAUDE", ascending=False)
+        cols_fr_disp = [
+            "ID_CLIENTE", "SCORE_RIESGO_FRAUDE", "NIVEL_ALERTA_FRAUDE", "NUM_FLAGS_FRAUDE",
+            "TX_24H_COUNT", "RATIO_TICKET_ATIPICO", "FLAG_GEO_ANOMALIA",
+            "ANTIGUEDAD_CUENTA_MESES", "PORC_USO_LINEA", "ACCION_ANTIFRAUDE"
+        ]
+        st.dataframe(df_fraud_alerts[cols_fr_disp], use_container_width=True, height=320)
 
 else:
     st.warning("No se ha cargado ninguna cartera crediticia. Seleccione una fuente en la barra lateral.")

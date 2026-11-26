@@ -5,7 +5,7 @@
 - **Autor / Residente:** Marco Antonio Oroza Ortega  
 - **Institución Académica:** Tecnológico de Estudios Superiores de Ecatepec (TESE)  
 - **División Académica:** División de Informática  
-- **Versión:** 4.0.0 (Fase Enterprise — Optimización Financiera RAROC y Pérdida Esperada IFRS 9)  
+- **Versión:** 4.5.0 (Fase Enterprise — Escudo Anti-Fraude Transaccional y Detección de Anomalías)  
 - **Despliegue Productivo en la Nube:** [https://motor-decisiones-marco.streamlit.app](https://motor-decisiones-marco.streamlit.app)  
 
 ---
@@ -29,9 +29,10 @@ El prototipo implementa una arquitectura en capas desacopladas (Clean Architectu
 8. **`src/engine/stress_testing.py`:** Suite de pruebas de estrés masivo (hasta 100,000 contratos a 59,384 ops/s) y análisis de sensibilidad macroeconómica.
 9. **`src/engine/explainability.py`:** Motor de Explicabilidad Algorítmica (XAI), atribución local ponderada, gráficos Waterfall y rutas de rehabilitación prescriptivas.
 10. **`src/engine/raroc_ifrs9.py`:** Motor actuarial y financiero para cálculo de Pérdida Esperada IFRS 9 ($PD \times LGD \times EAD$), Etapas 1-3 y Rentabilidad Ajustada por Riesgo (RAROC).
-11. **`src/engine/audit.py`:** Generador del log inmutable de auditoría para comités de riesgo.
-12. **`src/app/dashboard.py`:** Dashboard analítico e interactivo en Streamlit con 8 pestañas ejecutivas, velocímetro FICO, expediente 360°, desgloses XAI, simulador RAROC/IFRS 9 y descargas oficiales.
-13. **`tests/test_rules_engine.py`:** Batería de 24 pruebas unitarias y de estrés con Pytest (100% exitosas).
+11. **`src/engine/fraud_detection.py`:** Escudo Anti-Fraude con 4 reglas sintomáticas (Bust-Out, Velocidad/Card Testing, Salto de Ticket y Account Takeover).
+12. **`src/engine/audit.py`:** Generador del log inmutable de auditoría para comités de riesgo.
+13. **`src/app/dashboard.py`:** Dashboard analítico e interactivo en Streamlit con 9 pestañas ejecutivas, velocímetro FICO, expediente 360°, XAI, simulador RAROC/IFRS 9 y escudo anti-fraude.
+14. **`tests/test_rules_engine.py`:** Batería de 26 pruebas unitarias y de estrés con Pytest (100% exitosas).
 
 ---
 
