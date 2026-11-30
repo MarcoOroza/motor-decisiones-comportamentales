@@ -625,6 +625,63 @@ def test_fraud_detection_portfolio_summary(engine):
     assert summary["exposicion_protegida_mxn"] >= 0.0
 
 
+def test_end_to_end_enterprise_pipeline_all_modules(engine):
+    """Prueba de integración total E2E conectando todos los módulos de las Semanas 1 a 8."""
+    from src.data_generator import generate_synthetic_portfolio
+    from src.engine.early_warning import EarlyWarningSystem
+    from src.engine.explainability import RiskExplainer
+    from src.engine.raroc_ifrs9 import RarocIfrs9Analyzer
+    from src.engine.fraud_detection import FraudDetectionEngine
+    from src.engine.reporter import generate_pdf_audit_report, generate_excel_audit_workbook
+
+    df_raw = generate_synthetic_portfolio(150, random_seed=42)
+    df_clean, _ = validate_portfolio_df(df_raw)
+    df_feat = compute_behavioral_features(df_clean)
+    df_dec = engine.process_portfolio(df_feat)
+
+    ews = EarlyWarningSystem()
+    df_ews = ews.evaluate_portfolio(df_dec)
+    ews_sum = ews.generate_ews_summary(df_ews)
+
+    df_xai = RiskExplainer().explain_portfolio(df_ews)
+    df_fin = RarocIfrs9Analyzer().evaluate_portfolio(df_xai)
+    df_full = FraudDetectionEngine(random_seed=42).evaluate_portfolio(df_fin)
+
+    audit = generate_audit_summary(df_full)
+    pdf_bytes = generate_pdf_audit_report(df_full, audit, ews_sum)
+    xlsx_bytes = generate_excel_audit_workbook(df_full, audit, ews_sum)
+
+    assert len(df_full) == 150
+    for col in ["DECISION_FINAL", "NIVEL_RIESGO_EWI", "FACTOR_PRINCIPAL_RIESGO", "STAGE_IFRS9", "RAROC_PCT", "NIVEL_ALERTA_FRAUDE"]:
+        assert col in df_full.columns
+        assert df_full[col].isnull().sum() == 0
+    assert len(pdf_bytes) > 5000
+    assert len(xlsx_bytes) > 2000
+
+
+def test_deployment_artifacts_exist():
+    """Verifica la existencia y estructura mínima de los artefactos de despliegue Docker Enterprise."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+
+    dockerfile = root / "Dockerfile"
+    compose = root / "docker-compose.yml"
+    dockerignore = root / ".dockerignore"
+    reqs = root / "requirements.txt"
+
+    assert dockerfile.exists()
+    assert compose.exists()
+    assert dockerignore.exists()
+    assert reqs.exists()
+
+    df_text = dockerfile.read_text(encoding="utf-8")
+    assert "FROM python:3.11-slim" in df_text
+    assert "USER appuser" in df_text
+    assert "EXPOSE 8501" in df_text
+    assert "HEALTHCHECK" in df_text
+
+
+
 
 
 

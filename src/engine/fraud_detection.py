@@ -191,3 +191,4 @@ class FraudDetectionEngine:
             },
             "score_fraude_promedio": round(float(df_fraud["SCORE_RIESGO_FRAUDE"].mean()), 2),
         }
+

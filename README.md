@@ -5,7 +5,7 @@
 - **Autor / Residente:** Marco Antonio Oroza Ortega  
 - **Institución Académica:** Tecnológico de Estudios Superiores de Ecatepec (TESE)  
 - **División Académica:** División de Informática  
-- **Versión:** 4.5.0 (Fase Enterprise — Escudo Anti-Fraude Transaccional y Detección de Anomalías)  
+- **Versión:** 5.0.0 (Cierre Definitivo Enterprise — Empaquetado Docker, 9 Pestañas y 28 Pruebas E2E)  
 - **Despliegue Productivo en la Nube:** [https://motor-decisiones-marco.streamlit.app](https://motor-decisiones-marco.streamlit.app)  
 
 ---
@@ -32,7 +32,8 @@ El prototipo implementa una arquitectura en capas desacopladas (Clean Architectu
 11. **`src/engine/fraud_detection.py`:** Escudo Anti-Fraude con 4 reglas sintomáticas (Bust-Out, Velocidad/Card Testing, Salto de Ticket y Account Takeover).
 12. **`src/engine/audit.py`:** Generador del log inmutable de auditoría para comités de riesgo.
 13. **`src/app/dashboard.py`:** Dashboard analítico e interactivo en Streamlit con 9 pestañas ejecutivas, velocímetro FICO, expediente 360°, XAI, simulador RAROC/IFRS 9 y escudo anti-fraude.
-14. **`tests/test_rules_engine.py`:** Batería de 26 pruebas unitarias y de estrés con Pytest (100% exitosas).
+14. **`tests/test_rules_engine.py`:** Batería de 28 pruebas unitarias, de estrés e integración E2E con Pytest (100% exitosas).
+15. **`Dockerfile` & `docker-compose.yml`:** Empaquetado Enterprise con usuario sin privilegios y *Healthcheck* para despliegue *On-Premises*.
 
 ---
 

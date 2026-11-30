@@ -1,0 +1,15 @@
+# Exclusiones para mantener la imagen Docker ligera y segura
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.git/
+.gitignore
+*.docx
+*.pdf
+0*_Avance_*.md
+01_Documentacion_*.md
+.DS_Store
+Thumbs.db

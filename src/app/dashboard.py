@@ -395,7 +395,15 @@ with st.sidebar:
 
     with st.expander("📝 Bitácora Semanal (Changelog)", expanded=False):
         st.markdown("""
-        **v4.5.0 (Semana 7 — Fase Enterprise: Escudo Anti-Fraude Transaccional y Anomalías)**
+        **v5.0.0 (Semana 8 — Cierre Definitivo Enterprise & Empaquetado Docker)**
+        - 🐳 **Empaquetado Docker Enterprise:** `Dockerfile` multi-capa con usuario sin privilegios (`appuser`), `HEALTHCHECK` y `docker-compose.yml` listo para despliegue *On-Premises* o *Private Cloud*.
+        - 🔗 **Integración End-to-End (E2E):** Validación completa de los 8 módulos integrados (Reglas, Champion/Challenger, EWS, Reporting PDF/Excel, Estrés 100k, XAI, IFRS 9/RAROC y Escudo Anti-Fraude).
+        - 🏆 **Cierre Integral de Residencia Profesional:** 28 pruebas automatizadas (100% exitosas) y plataforma productiva con 9 pestañas ejecutivas.
+        
+        *Racional:* Garantizar portabilidad total, reproducibilidad bancaria sin conflictos de entorno y cierre formal del proyecto ante el TESE.
+        
+        ---
+        **v4.5.0 (Semana 7 — Escudo Anti-Fraude Transaccional y Anomalías)**
         - 🛡️ **Módulo `fraud_detection.py`:** Reglas sintomáticas vectorizadas para detectar **Fraude Bust-Out** (cuentas nuevas saturadas), **Velocidad / Card Testing** ($\ge 12$ tx/24h), **Salto Atípico de Ticket** ($\ge 3.5\times$) y **Account Takeover (ATO / Geo-Anomalía)**.
         - 🚨 **Score de Riesgo de Fraude [0-100]:** Clasificación automática en *Bloqueo Preventivo*, *Challenge OTP/Biométrico 2FA*, *Monitoreo Silencioso* y *Normal*.
         - 🔒 **Pestaña 9 Interactiva:** Simulador en vivo de umbrales anti-fraude, métricas de exposición patrimonial protegida y tablero de casos críticos.

@@ -11,6 +11,22 @@
 
 Todas las modificaciones notables y evoluciones metodológicas de este proyecto se documentan en este archivo conforme al estándar *Keep a Changelog*, adaptado para el seguimiento académico y de ingeniería de software.
 
+## [5.0.0] - Semana 8 (Noviembre 2026) — Empaquetado Docker Enterprise y Cierre Definitivo de Residencia (100%)
+### 🚀 Agregado (New Features)
+- **Contenerización Enterprise (`Dockerfile`, `docker-compose.yml`, `.dockerignore`):**
+  - Imagen optimizada basada en `python:3.11-slim` con caché de dependencias, usuario sin privilegios (`appuser`), puerto `8501` y `HEALTHCHECK` nativo sobre el endpoint de Streamlit.
+  - Orquestación declarativa con Docker Compose (`powercurve-engine`) y perfil dedicado `test` (`test-suite`) para correr `pytest -v` en CI/CD.
+- **2 Pruebas Finales de Integración y Despliegue en `tests/test_rules_engine.py`:**
+  - `test_end_to_end_enterprise_pipeline_all_modules`: Valida la ejecución secuencial de extremo a extremo de todos los módulos (Pydantic, Feature Engineering, Prelación, EWS, XAI, IFRS 9/RAROC, Escudo Anti-Fraude, PDF y Excel).
+  - `test_deployment_artifacts_exist`: Verifica la existencia y directivas de seguridad de los artefactos Docker.
+  - Batería final consolidada: **28 pruebas automatizadas (100% exitosas)**.
+- **Consolidación Final de Residencia Profesional:** Cierre del 100% del programa Enterprise ante la División de Informática del TESE.
+
+### 💡 Racional Técnico y Financiero (¿Por qué se agregó?)
+- **Portabilidad Bancaria *On-Premises* y *Private Cloud*:** Las instituciones financieras prohíben depender de configuraciones manuales en servidores. Empaquetar todo el motor en contenedores Docker reproducibles garantiza despliegues idénticos, seguros (principio de mínimo privilegio) y listos para auditoría de infraestructura.
+
+---
+
 ## [4.5.0] - Semana 7 (Noviembre 2026) — Escudo Anti-Fraude Transaccional y Detección de Anomalías
 ### 🚀 Agregado (New Features)
 - **Módulo `src/engine/fraud_detection.py`:** Motor vectorizado de reglas sintomáticas anti-fraude (`FraudDetectionEngine`) para detección temprana de ataques transaccionales.
